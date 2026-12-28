@@ -1,0 +1,267 @@
+{
+  "schema": 1,
+  "nativeLibraries": {
+    "32": "native.libs32@1",
+    "64": "native.libs64@1"
+  },
+  "templates": [
+    {
+      "id": "console64",
+      "name": "控制台程序 · x64"
+    },
+    {
+      "id": "console32",
+      "name": "控制台程序 · x86"
+    },
+    {
+      "id": "window64",
+      "name": "窗口程序 · x64"
+    },
+    {
+      "id": "window32",
+      "name": "窗口程序 · x86"
+    },
+    {
+      "id": "library64",
+      "name": "动态库 · x64"
+    },
+    {
+      "id": "library32",
+      "name": "动态库 · x86"
+    },
+    {
+      "id": "static64",
+      "name": "静态库 · x64"
+    },
+    {
+      "id": "static32",
+      "name": "静态库 · x86"
+    },
+    {
+      "id": "uefi64",
+      "name": "原生系统 · UEFI x64 固件应用"
+    },
+    {
+      "id": "native-dual",
+      "name": "控制台程序示例 · 启用双位宽调用"
+    },
+    {
+      "id": "console",
+      "name": "控制台程序 · 随宿主"
+    }
+  ],
+  "checkGoals": [
+    "checked@1",
+    "domains@1",
+    "types@1",
+    "layouts@1",
+    "semantic@1",
+    "platform.names@1"
+  ],
+  "semanticIndex": "semantic@1",
+  "typeIndex": "types@1",
+  "layoutIndex": "layouts@1",
+  "layoutTrigger": "checked@1",
+  "diagnosticIndexes": {
+    "platform.names@1": "checked@1"
+  },
+  "optionalDiagnosticIndexes": [
+    "unused@1"
+  ],
+  "sessionCheckModules": [
+    "mica.parse",
+    "mica.units",
+    "mica.host-target",
+    "mica.target-32",
+    "mica.check",
+    "mica.domains",
+    "mica.interface",
+    "mica.domain-manifest",
+    "mica.typed",
+    "mica.types",
+    "mica.layouts",
+    "mica.semantic",
+    "mica.platform-names",
+    "mica.unused",
+    "mica.strict-widths",
+    "mica.flow",
+    "mica.state"
+  ],
+  "productChecks": {
+    "domain.bundle@1": [
+      "domain.manifest@1"
+    ],
+    "hot.shared@1": [
+      "interface@1",
+      "state@1"
+    ]
+  },
+  "runGoal": "executable@1",
+  "liveRecovery": 1,
+  "liveSession": {
+    "adapter": "live_adapter",
+    "modes": {
+      "hot.shared@1": "native",
+      "domain.bundle@1": "dual"
+    }
+  },
+  "linkedSession": {
+    "adapter": "live_adapter",
+    "goals": [
+      "executable@1",
+      "shared@1",
+      "hot.shared@1"
+    ],
+    "dualGoals": [
+      "domain.bundle@1"
+    ]
+  },
+  "runners": {
+    "domain.bundle@1": "run_domain"
+  },
+  "references": {
+    "protocol": "M3R1",
+    "typedProtocol": "M3R2",
+    "domainProtocol": "M3RD",
+    "hotProviders": {
+      "mica.executable": "mica.hot-program",
+      "mica.shared": "mica.hot-shared",
+      "mica.native-executable": "mica.native-hot-program",
+      "mica.native-shared": "mica.native-hot-shared",
+      "mica.native-executable32": "mica.native-hot-program32",
+      "mica.native-shared32": "mica.native-hot-shared32"
+    },
+    "domainLink": {
+      "product": "domain.bundle@1",
+      "manifest": "domain.manifest@1",
+      "objects": "domain.objects@1",
+      "syntax": "syntax@1",
+      "linker": "mica.domain-link",
+      "checked": "checked@1",
+      "state": "state@1",
+      "targets": {
+        "32": "mica.target-32",
+        "64": "mica.host-target"
+      },
+      "workerInputs": {
+        "32": "worker32@1",
+        "64": "worker64@1"
+      },
+      "workers": {
+        "32": "mica.worker32",
+        "64": "mica.worker64"
+      }
+    },
+    "prefix": "m3_",
+    "provider": "mica.references",
+    "input": "imports@1",
+    "library": "shared@1",
+    "interface": "interface@1",
+    "target": "target@1"
+  },
+  "cacheableModules": [
+    "mica.emit-c",
+    "mica.executable",
+    "mica.shared",
+    "mica.hot-shared",
+    "mica.hot-program",
+    "mica.worker-c32",
+    "mica.worker-c64",
+    "mica.worker32",
+    "mica.worker64"
+  ],
+  "selfContainedCacheModules": [
+    "mica.parse",
+    "mica.units",
+    "mica.references",
+    "mica.check",
+    "mica.host-target",
+    "mica.domains",
+    "mica.interface",
+    "mica.target-32",
+    "mica.domain-manifest",
+    "mica.native-worker32",
+    "mica.native-worker64",
+    "mica.domain-bundle",
+    "mica.typed",
+    "mica.types",
+    "mica.layouts",
+    "mica.strict-widths",
+    "mica.flow",
+    "mica.state",
+    "mica.domain-link",
+    "mica.semantic",
+    "mica.platform-names",
+    "mica.unused",
+    "mica.native-portable",
+    "mica.native-x86",
+    "mica.native-amd64",
+    "mica.native-text64",
+    "mica.native-pe32",
+    "mica.native-elf32",
+    "mica.native-pe64",
+    "mica.native-elf64",
+    "mica.native-dll64",
+    "mica.native-so64",
+    "mica.native-executable",
+    "mica.native-shared",
+    "mica.native-dll32",
+    "mica.native-so32",
+    "mica.native-shared32",
+    "mica.native-executable32",
+    "mica.native-hot-program32",
+    "mica.native-hot-shared32",
+    "mica.native-uefi64",
+    "mica.native-static32",
+    "mica.native-static64",
+    "mica.native-symbols",
+    "mica.native-hot-program",
+    "mica.native-hot-shared"
+  ],
+  "suffixes": {
+    "windows": {
+      "native.symbols@1": ".mdbg.json",
+      "native.uefi64@1": ".efi",
+      "static@1": ".lib",
+      "executable@1": ".exe",
+      "shared@1": ".dll",
+      "interface@1": ".interface.json",
+      "hot.shared@1": ".hot.dll",
+      "hot.program@1": ".program.dll",
+      "state@1": ".state.json",
+      "package.zip@1": ".zip",
+      "domain.bundle@1": ".m3d",
+      "domain.manifest@1": ".routes.json",
+      "domains@1": ".domains.json",
+      "typed@1": ".mir",
+      "types@1": ".types.json",
+      "layouts@1": ".layouts.json",
+      "flow@1": ".flow.json",
+      "semantic@1": ".semantic.json",
+      "platform.names@1": ".platform.names.json",
+      "unused@1": ".unused.json"
+    },
+    "linux": {
+      "native.symbols@1": ".mdbg.json",
+      "native.uefi64@1": ".efi",
+      "static@1": ".a",
+      "executable@1": "",
+      "shared@1": ".so",
+      "interface@1": ".interface.json",
+      "hot.shared@1": ".hot.so",
+      "hot.program@1": ".program.so",
+      "state@1": ".state.json",
+      "package.zip@1": ".zip",
+      "domain.bundle@1": ".m3d",
+      "domain.manifest@1": ".routes.json",
+      "domains@1": ".domains.json",
+      "typed@1": ".mir",
+      "types@1": ".types.json",
+      "layouts@1": ".layouts.json",
+      "flow@1": ".flow.json",
+      "semantic@1": ".semantic.json",
+      "platform.names@1": ".platform.names.json",
+      "unused@1": ".unused.json"
+    }
+  }
+}

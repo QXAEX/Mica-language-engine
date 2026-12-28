@@ -4,6 +4,8 @@
 
 [Overview](README.md) · [中文使用手册](USAGE.zh-CN.md)
 
+To see what Mica can do, try [eight one-line experiments](Skills/mica-dev-en/references/playbook.md) or [live scoring and cross-width calls](Skills/mica-dev-en/references/runtime.md). Each lab includes expected results and limitations.
+
 For a first session, run the starter in section 1 and try a language example in section 2. If you already have a project, use this table.
 
 | Task | Where to start |

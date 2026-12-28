@@ -18,6 +18,27 @@
 
 [文件校验 · Checksums](SHA256SUMS.txt) · [AI 使用说明 · Skill setup](Skills/README.md)
 
+## 一行代码能改变什么？ · What changes with one line?
+
+红方 90 点血，蓝方 60 点。攻击红方后立刻切到蓝方，命中时该扣谁的血？Mica 允许你在发射时绑定原字段，或在命中时通过指针选择当前目标。
+
+Red has 90 health, Blue has 60. Fire at Red, then select Blue. A field reference locks the original target. Reading through the pointer at impact selects the current target.
+
+| 想实现的效果 · Try this | 观察结果 · What to look for | 动手实验 · Hands-on guide |
+|---|---|---|
+| 锁定目标、切换武器、调整倍率 · Target locks, weapons and bonuses | 红方剩 78 或 90 点，倍率改变让得分从 30 变成 45 · Red ends at 78 or 90. A capture changes 30 to 45. | [中文 1–3](Skills/mica-dev-zh/references/playbook.md) · [English 1–3](Skills/mica-dev-en/references/playbook.md) |
+| 只改榜单的一段、设计存档 · Update a slice and design a save format | 结构体占 8 或 16 字节，换成编号后两种位宽都占 8 字节 · A record grows from 8 to 16 bytes. IDs keep it at 8. | [中文 4–6](Skills/mica-dev-zh/references/playbook.md) · [English 4–6](Skills/mica-dev-en/references/playbook.md) |
+| 资源释放、批量领号 · Cleanup and ticket reservations | 异常时观察清理顺序，领取 3 张票后下个号码为 103 · Trace cleanup and reserve tickets 100–102. | [中文 7–8](Skills/mica-dev-zh/references/playbook.md) · [English 7–8](Skills/mica-dev-en/references/playbook.md) |
+| 局中改规则再回滚 · Update scoring without ending a session | 分数依次为 **42 → 47 → 45**，可查每次更新后的状态 · Inspect both counters after each update. | [中文实验一](Skills/mica-dev-zh/references/runtime.md) · [English lab 1](Skills/mica-dev-en/references/runtime.md) |
+| 两种位宽互相调用 · Call across widths and back | **64 → 32 → 64** 或 **32 → 64 → 32**，在同一个 `.m3d` 中跨域两次 · Two crossings in a single package. | [中文实验二](Skills/mica-dev-zh/references/runtime.md) · [English lab 2](Skills/mica-dev-en/references/runtime.md) |
+| 导出插件或启动固件 · Expose a plugin or boot firmware | 检查导出表中的 `Twice`，或在 UEFI 中看到 `Mica UEFI 42` · Inspect the export table or the firmware console. | [插件](Skills/mica-dev-zh/references/targets.md) · [Plugins](Skills/mica-dev-en/references/targets.md) · [UEFI](native-uefi.md) |
+
+**让 AI 一起做**　把上方单文件指南发给助手，指定一个实验。让它在修改前预测结果，说明对象寿命和执行域，再用实际编译器复核。每个小程序单独保存。
+
+**Try it with an AI**　Share one of the single-file guides above. Ask the assistant to predict the effect of one edit, explain lifetime and execution domains, then verify the result with the compiler. Save each example separately.
+
+## 安装与运行环境 · Installation and runtime
+
 选择**开发机**对应的目录，完整复制该目录到可写位置。下文所有命令均从复制后的目录运行。更新时保留自己的工程和设置，完整替换程序文件。两个系统的数据不可混放。
 
 Copy the folder matching your **development machine** to a writable location, keeping its contents together. Run the commands below from that folder. When upgrading, keep your projects and settings and replace the complete program tree. Keep files for different hosts separate.

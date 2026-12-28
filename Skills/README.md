@@ -4,6 +4,8 @@
 
 ## 中文
 
+**想知道 Mica 能做什么？**　先试[八个改一行的实验](mica-dev-zh/references/playbook.md)，再试[局中换规则和双位宽互调](mica-dev-zh/references/runtime.md)。给 AI 一个明确的效果和验收条件，例如“让已发出的攻击一直命中原目标。先预测切换前后的血量，再修改代码并说明对象寿命”。
+
 **普通聊天 AI**　直接提交 [Mica.zh-CN.md](Mica.zh-CN.md)，内含 Skill、语法速查、可编译示例、项目与执行域说明。随后附上当前需求、编译目标和相关代码，注明是 Mica Preview 6。支持调用工具的 AI 可使用本机许可范围内的编译器复核。只有文本上下文时，请让它标明未验证的内容。
 
 **支持 Skill 目录的 AI**　复制 `mica-dev-zh` 整个目录并保留 `references/`。只复制入口会缺失示例与语法细节。
@@ -24,6 +26,8 @@
 > $mica-dev-zh 请分析这个 Mica 工程可用的配置，使用本机 Debug x64 生成到独立目录。说明生成了哪些文件以及怎样确认它们的目标位宽。暂时不要运行程序。
 
 ## English
+
+**What can Mica do?**　Start with [eight one-line experiments](mica-dev-en/references/playbook.md), then [change a live scoring rule and cross widths](mica-dev-en/references/runtime.md). Give the assistant a concrete result to check. For example, ask it to keep an attack locked after a target switch, predict the health values, change the code and explain object lifetime.
 
 **Chat assistants**　Attach [Mica.en.md](Mica.en.md). It combines the skill, syntax, working examples and project and domain rules. Include the task, target and relevant code and identify Mica Preview 6. Tool-enabled assistants can check results with a permitted compiler. Ask text-only assistants to label anything unverified.
 

@@ -4,6 +4,8 @@
 
 [概览](README.md) · [English guide](USAGE.en.md)
 
+想先看语言能做什么，可以从[锁定目标、切换规则等八个小实验](Skills/mica-dev-zh/references/playbook.md)或[热重载和双位宽实验](Skills/mica-dev-zh/references/runtime.md)开始。每个实验都列出了预期结果与使用限制。
+
 第一次使用时，先按第 1 节跑通示例，再从第 2 节选一个语法示例。已有工程可以直接查看下表。
 
 | 我想做什么 | 从哪里开始 |

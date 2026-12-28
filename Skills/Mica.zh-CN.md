@@ -2,6 +2,12 @@
 
 以下命令适用于 Mica Engine `3.0.0-native-preview.6`。已有工程优先沿用它的工具包、预设和目标。版本不同时以随包的 `USAGE.zh-CN.md` 和项目实际清单为准。
 
+## 从想实现的效果开始
+
+- 想知道可以做什么或怎样组合特性时，先读八个改一行的实验。选一个可观察的结果，说明改哪一行、谁持有数据、改前改后各得到什么。给开发者保留可自己尝试的变式。
+- 涉及运行时换规则或双向调用时，读游戏计分实验。分清原生单域回调、跨进程定宽值和热重载状态。用调用轨迹或状态表说明。避免把分开验证的片段说成已经联调完的项目。
+- 收到“做一个插件”时，先区分同工程模块、同位宽动态库和 Mica 双域包。向用户解释影响交付方式的选择。没有给出场景时，从一个具体问题开始，例如攻击发出后换了目标，这一击应该命中谁？
+
 ## 生成代码前查阅
 
 - 写或审查 `.mica` 源码时，按需查阅语言速查与完整示例，参考该版本的精确语法。即使写法接近 C++，也先确认 Mica 支持该特性。避免自行补出标准库、预处理器、泛型约束或系统 API。
@@ -43,6 +49,357 @@ mica build Hello/main.mica --modules modules --goal executable@1 -o answer --exe
 - 原始源码可用 `--goal layouts@1 -o layouts.json --sidecar platform.names@1=names.json` 查看两个 `warnings` 数组。`W_LAYOUT_WIDTH` 需检查布局和字段偏移。`W_PLATFORM_NAME` 需检查同名类型和变量引起的语义差异。确认差异是设计要求后才在具体函数或条件变量加 `allow(platform_name)`。默认位宽检查关注使用点，按需启用 `mica.strict-widths`。
 - 成功构建时 CLI 退出码为 0。控制台示例运行后从 PowerShell 的 `$LASTEXITCODE` 或 Shell 的 `$?` 读取 42。双位宽模板用 `mica run dual.m3d --call Evaluate 40`，核对 JSON 的 `result` 为 42 和 `stats.crossings` 为 2。仅在兼容的目标系统上运行受信任的程序，报告时区分实际运行、仅交叉构建和未验证的目标。
 - 热重载使用 `mica live FILE` 的 JSON Lines 协议。先读当前 `generation`，保留主位宽、导出签名和 `state` 字段的路径、类型与位宽。用独立文件生成候选包，按当前代发出 `reload`，检查响应后再调用。一次回滚会产生新代。操作中断时先确认状态，避免重复产生副作用。完整消息格式见随包手册第 7 节。
+
+# Mica 能玩出什么花样？八个改一行就能看到差异的实验
+
+**Native Preview 6 · Windows / Linux · x86 / x64**　场上有两个角色，攻击已经发出。落地前玩家切换了目标，这一击究竟扣谁的血？从这道题开始，顺着下面的路线做一个小型战斗结算系统。每节是独立实验，可以只挑感兴趣的一节。
+
+| 想看到什么 | 先试 | 关键选择 |
+|---|---|---|
+| 切换准星后，上一击仍命中原目标 | 1 | 固定某个字段，还是每次查当前目标 |
+| 换武器只替换计算规则 | 2、3 | 运行时选择回调，或在局部函数里捕获倍率 |
+| 给部分队员加分且不复制整个榜单 | 4 | 谁负责释放，谁只借一段数据 |
+| 同一份记录在 x86、x64 占用不同，如何存盘 | 5、6 | 本地布局、固定宽度编号和字节格式 |
+| 载入失败，只清理一次，顺序可见 | 7 | 用清理函数记录真实退出顺序 |
+| 多个任务各取一段互不重叠的票号 | 8 | 原子领取与普通共享地址 |
+| 不停掉计分会话就改规则，或让两种位宽来回调用 | 游戏计分实验 | `state`、回滚、`domain(auto)`、`closed` |
+
+## 三步看见效果
+
+1. 将一个完整的 `mica` 代码块单独保存为 UTF-8 的 `play.mica`。在含 `kit.json` 的平台目录执行命令，Studio 内置工具包在 `kits/core`。也可在 Studio 新建本机控制台项目，关闭双位宽，替换示例入口后按 F5。
+2. 编译器成功时返回 0。**程序用退出码展示结果**，控制台没有文字也可以成功。注释 `// exit: 8/16` 表示 x86 得 8，x64 得 16。
+3. `// try: A => B => N` 是实验说明。把正文里的 A 换成 B，再编译运行，应得到 N。每次从原版出发，不必修改注释。
+
+**Windows x64 · PowerShell**
+
+```powershell
+.\bin\mica.exe build play.mica --modules modules --goal native.pe64@1 --value target.os@1=windows -o play.exe
+if ($LASTEXITCODE -eq 0) {
+    .\play.exe
+    $LASTEXITCODE
+}
+```
+
+**Linux x64 · Shell**
+
+```sh
+if ./bin/mica build play.mica --modules modules --goal native.elf64@1 --value target.os@1=linux -o play --executable; then
+    status=0
+    ./play || status=$?
+    echo "$status"
+fi
+```
+
+要试 x86，可在 Studio 工具栏切换。命令行将目标改为 Windows 的 `native.pe32@1` 或 Linux 的 `native.elf32@1`，保留目标系统，加上 `--bind target@1=mica.target-32`。运行时需要系统支持该位宽。
+
+## 1. 先锁定血量，切换目标后再结算
+
+红方 90 点，蓝方 60 点。发射时让 `locked` 引用红方的血量，然后把 `focus` 改为蓝方。
+
+```mica
+// exit: 78
+// try: locked -= 12 => focus->hp -= 12 => 90
+struct Unit { i32 hp; }
+
+i32 main() {
+    Unit red = Unit{90};
+    Unit blue = Unit{60};
+    Unit* focus = &red;
+    ref auto locked = focus->hp;
+    focus = &blue;
+    locked -= 12;
+    if (&locked != &red.hp) { return 1; }
+    return red.hp;
+}
+```
+
+**读红方血量，原版 78，改后 90。** 绑定时已选中红方的字段，`&locked` 和 `&red.hp` 相同。改成通过 `focus->hp` 扣血时，蓝方降到 48，红方没动。若角色可能在命中前被销毁，保存编号并重新查找，别长期保留失效的地址。`ref` 不延长对象寿命。
+
+## 2. 装备换了，调用代码不动
+
+同一个角色切换普通攻击和双倍攻击。武器保存目标的血量地址和命中规则。
+
+```mica
+// exit: 36
+// try: &doubleHit => &normalHit => 48
+callback Hit = i32(i32*, i32);
+struct Weapon { i32* hp; Hit strike; }
+
+i32 normalHit(i32* p, i32 n) { *p -= n; return *p; }
+i32 doubleHit(i32* p, i32 n) { *p -= 2 * n; return *p; }
+
+i32 main() {
+    i32 hp = 60;
+    Weapon w = Weapon{&hp, &normalHit};
+    w.strike = &doubleHit;
+    return w.strike(w.hp, 12);
+}
+```
+
+**剩余血量从 36 变为 48。** `w.strike` 可以在运行时替换，同一行调用读取当下的回调。直接调用适合固定规则。回调适合需要存储或替换的行为，代价是必须管理函数和数据的寿命。原生双域工作进程和 `closed` 调用链不支持这样的间接调用。想跨域切换规则，可以发送定宽的规则编号，让对端直接调用本地函数。
+
+## 3. 这一击吃不吃刚获得的加成？
+
+基础分 10 加上连击分 5。生成结算函数时倍率是 2，调用前涨到 3。
+
+```mica
+// exit: 30
+// try: award(i32 n) => award[&factor](i32 n) => 45
+generic<T> T total(T a, T b) { return a + b; }
+
+i32 main() {
+    i32 factor = 2;
+    lambda i32 award(i32 n) = n * factor;
+    factor = 3;
+    return award(total(10, 5));
+}
+```
+
+**原版 30，改后 45。** `total` 推导两个参数都是 `i32`。局部 Lambda 默认保存倍率当时的值，显式 `[&factor]` 在调用时读新倍率。给已发射的攻击固定倍率可以用前者，实时预览用后者。局部 Lambda 适合就地计算，不能存进上节的回调字段。
+
+## 4. 只改榜单中间三个人
+
+榜单起始为 `[0, 0, 6, 0, 0]`。把释放责任交给 `board`，再给选中的一段每人加 7 分。
+
+```mica
+// exit: 27
+// try: slice(1, 3) => slice(2, 2) => 20
+array Scores = i32[];
+
+void bonus(Scores team) {
+    for (i32 i = 0; i < team.length; i++) { team[i] += 7; }
+}
+
+i32 main() {
+    heap Scores initial = Scores{5};
+    initial[2] = 6;
+    heap Scores board = move initial;
+    Scores selected = board.slice(1, 3);
+    bonus(selected);
+    return board[1] + board[2] + board[3];
+}
+```
+
+**三人合计从 27 变为 20。** 第一段覆盖下标 1、2、3，原榜单变成 `[0, 7, 13, 7, 0]`。换成 `slice(2, 2)` 后只改下标 2、3。第二个参数是数量。`move` 移交所有权后停止使用 `initial`。切片共享底层元素，需要独立历史快照时应另行复制。
+
+## 5. 为什么同一条记录换一台机器就变长？
+
+试着把角色编号和持有者地址一起存进一条记录。分别在 x86 与 x64 构建。
+
+```mica
+// exit: 8/16
+// try: void* owner => u32 owner => 8
+struct Entry { u32 id; void* owner; }
+
+i32 main() {
+    return sizeof(Entry);
+}
+```
+
+**原版 8 / 16 字节，改后都为 8。** x64 上的地址占 8 字节，前面的 `id` 后还需要 4 字节填充。把 `owner` 换成 `u32` 表示由应用维护的编号，需要自己查表。编号必须从业务数据中分配，不能截断地址得到。要存档或发给其他进程，还需约定字节序和版本。
+
+## 6. 用五个字节保存一个事件
+
+一个字节表示事件种类，接着四个字节表示分数。现在分数从偏移 1 开始，直接按字节写入，再读回。
+
+```mica
+// exit: 51
+// try: 1usize, 50u32 => 1usize, 70u32 => 71
+extern "mica" u32 memory_read_u32(const void* p, usize bytes, usize offset);
+extern "mica" void memory_write_u32(void* p, usize bytes, usize offset, u32 value);
+array Packet = u8[5];
+
+i32 main() {
+    Packet data = Packet{};
+    data[0] = 1u8;
+    memory_write_u32(&data, 5usize, 1usize, 50u32);
+    u32 points = memory_read_u32(&data, 5usize, 1usize);
+    return i32(data[0]) + i32(points);
+}
+```
+
+**种类加分数，从 51 变为 71。** `5usize` 是实际容量，`1usize` 是字节偏移。`memory_read_u32` 与 `memory_write_u32` 处理未对齐字节。给错容量会越过编译器能判断的范围。此例采用 x86/x64 的小端顺序，正式协议要约定字节序。
+
+## 7. 载入失败后，谁先清理？
+
+`record` 将每个清理编号追加到十进制轨迹。用数字代替实际资源，只观察释放的顺序和次数。
+
+```mica
+// exit: 23
+// try: defer record(2) => defer record(5) => 53
+state i32 trace;
+void record(i32 id) { trace = 10 * trace + id; }
+
+i32 load() {
+    defer record(2);
+    throw 7, 9;
+}
+
+i32 main() {
+    try {
+        guard i32 token = 3 with record;
+        guard i32 active = move token;
+        return load();
+    } catch (7 reason) {
+        if (reason != 9i64) { return 1; }
+        return trace;
+    }
+}
+```
+
+**轨迹 23，改后 53。** 内层函数抛出异常前已登记 `defer`。离开内层时先记录 2，随后 `active` 释放并记录 3，最后外层捕获异常。移交后的 `token` 不会重复清理。这里演示异常路径，进程被系统强制终止时不能依赖这套清理机制。
+
+## 8. 同一地址上，一次领走一批票号
+
+下一张票是 100。一次申请 3 张要拿到起始编号，也要让下一批从 103 开始。
+
+```mica
+// exit: 103
+// try: &alias, 3 => &alias, 5 => 105
+extern "mica" i32 atomic_fetch_add_i32_relaxed(i32* cell, i32 delta);
+extern "mica" i32 atomic_load_i32_acquire(const i32* cell);
+
+i32 main() {
+    i32 next = 100;
+    ref auto alias = next;
+    i32 start = atomic_fetch_add_i32_relaxed(&alias, 3);
+    if (start != 100) { return 1; }
+    return atomic_load_i32_acquire(&next);
+}
+```
+
+**下一批起点从 103 变为 105。** 每次 `fetch_add` 返回修改前的值。原版领取 100 到 102，改后领取 100 到 104。`&alias` 和 `&next` 是同一地址。这个单线程例子只验证读改写语义。实际并发时，所有冲突访问都要参与同步。`relaxed` 适合独立计数，不保证其他字段可见，也不处理计数回绕。多字段要一起变化时，另用锁或相应协议。
+
+## 拼成一个项目，哪些地方要分开？
+
+从第 1 节选一个仍然存活的目标，第 2 节的回调得到命中后的血量，再把得分写到第 4 节的榜单。玩家离开后需要保存的是编号和分数，按第 5、6 节定义记录。第 7 节处理失败后的释放。只是本地单线程时，用普通计数即可。要并发领取编号时再考虑第 8 节。
+
+在这个基础上做插件时，先决定边界。
+
+| 需求 | 可用路线 | 容易踩的坑 |
+|---|---|---|
+| 同一个程序分多个源文件 | `module`、`public`、`import`，清单列出 `sources` | `public` 只让其他模块可见 |
+| 让第三方程序调用计分函数 | `export "Score"` 公开一个固定签名，内部计算用 `hidden`，查 `interface@1` | DLL/SO 要匹配调用方系统、位宽和调用约定 |
+| 既要双位宽又要热更新 | 给每域保留各自的 `state`，用定宽值传递分数，在 `.m3d` 中双向调用 | 不传回调、地址或引用，不按普通 DLL 加载 |
+| 想同时面向桌面与 UEFI | 共用纯计算函数，按 `platform` 分开 `main` 和 `efi_main` | UEFI x64 需要兼容固件，桌面窗口和系统库不能直接搬过去 |
+
+前两条的完整示例见工程、执行域与热重载。接下来可读游戏计分实验和Mica 语言速查。上述项目组合是设计练习，各节有独立入口，合并时只留一个 `main`。
+
+## 给 AI 的练习
+
+> 用第 1 节和第 2 节做一个单域结算示例。射击时锁定红方，再切换到蓝方，命中时使用双倍攻击。先预测两人的血量，再写一个可以核对结果的完整程序。解释哪些地址必须保持有效。然后单独说明把计分放到另一位宽时要把哪些参数改成值。分别列出实际验证的目标和仍待验证的推断。
+
+# 游戏计分实验 · 局中改规则，保留进度
+
+适用于 Mica Native Preview 6。假设你在调一款游戏的连击奖励。每个有效动作调用一次 `step`，返回当前总分。你想在同一局里试一版更高的奖励，再退回原规则，看看分数从哪一步继续。第二个实验用一次加分追踪 32 位和 64 位函数怎样互相调用。
+
+**准备环境**　使用支持 WOW64 的 Windows x64 或支持 IA32 的 Linux x86-64，在允许运行示例的环境中操作。以下命令以工具包根目录为工作目录，用 `mica` 代指 Windows 的 `.\bin\mica.exe` 或 Linux 的 `./bin/mica`。Studio 内置工具包通常在 `kits/core`。若在独立练习目录操作，请把 CLI 和 `--modules modules` 中的模块目录都改为实际路径。
+
+请使用空闲的项目名与输出路径。只对新项目运行 `new`。每次构建先核对退出码为 0，再使用这次的产物。失败时可能仍能看到上次生成的同名文件。
+
+## 实验一　给一局游戏换两次规则
+
+### 1. 把进度和规则分开
+
+运行 `mica new Counter --template native-dual`。保留生成的清单，把 `Counter/main.mica` 的完整内容替换为下列代码。
+
+```mica
+state i32 home = 40;
+domain(auto) state i32 away = -1;
+export i32 step() { home += 1; return increase(home); }
+domain(auto) hidden i32 increase(i32 n) { away += 2; return n + away; }
+```
+
+`home` 是基础分，`away` 是连击加成，初值 −1 让第一次动作的净加成为 1。`native64` 下，64 位的 `step` 更新基础分，把新分数按值传给 32 位的 `increase`。对端更新自己的加成，返回两者之和。两个 `state` 字段分别保存，启动时总分相当于 39。此包只导出 `step`，调用时要带名字。
+
+1. 生成原规则包，执行 `mica build Counter --preset native64 --modules modules -o before.m3d`。
+2. 在原文件里把 `home += 1` 改成 `home += 2`，把 `away += 2` 改成 `away += 3`。保留字段名、初值、执行域和导出签名。
+3. 保存后执行 `mica build Counter --preset native64 --modules modules -o after.m3d`。这样可以随时从原包复现实验。CLI 需要显式构建并请求更新，单独保存文件不会更新本局。
+
+### 2. 在同一个会话里走完三次计分
+
+执行 `mica live before.m3d`，等待第一行响应，确认 `ok` 为真且 `generation` 为 1。**保持这个进程打开**。在它的标准输入中逐行发送以下请求，每次等到成功响应再发下一行。`expected` 填上一条响应中的当前代号。若结果不同，先停下来查看 `status`。
+
+```jsonl
+{"op":"call","name":"step","args":[]}
+{"op":"reload","file":"after.m3d","expected":1}
+{"op":"call","name":"step","args":[]}
+{"op":"rollback","expected":2}
+{"op":"call","name":"step","args":[]}
+{"op":"status"}
+{"op":"close"}
+```
+
+| 操作 | 代号 | `(home, away)` | 响应中的关键值 |
+|---|---:|---|---|
+| 启动原规则 | 1 | (40, −1) | `canRollback=false` |
+| 第一次动作 | 1 | (41, 1) | `result=42` |
+| 切换到新规则 | 2 | (41, 1) | `canRollback=true` |
+| 第二次动作 | 2 | (43, 4) | `result=47` |
+| 回滚 | 3 | (41, 1) | `canRollback=false` |
+| 第三次动作 | 3 | (42, 3) | `result=45` |
+
+**为什么回滚后是 45？** 切换时保存了原规则和第一次动作后的状态。回滚一起恢复它们，第二次动作在新规则下增加的分数也随之撤销。第三次动作从 41 和 1 出发，按旧规则计算 `(41 + 1) + (1 + 2) = 45`。回滚也会产生新代号。最后一次 `status` 可按 `fields` 里的 `key` 核对字符串值 `"42"` 与 `"3"`。`close` 结束本局。
+
+### 3. 试一次失败的更新
+
+重新启动原包，先做第一次动作。每次只试一项，在副本上改代码并重新构建候选包。出现 `ok=false` 时先看 `error.code`，用上面的 `status` 请求确认代号和字段仍与预期相符。
+
+| 试法 | 预期现象 | 恢复方法 |
+|---|---|---|
+| 当前代号为 1，更新请求却填 `expected` 为 2 | `E_STALE` | 读取当前代号，核对操作是否仍有必要 |
+| 在候选包里给 `step` 换导出名 | `E_ABI` | 恢复外部名称、参数、结果类型和执行域 |
+| 只在候选包中把 `away` 及其所有引用改名 | `E_STATE` | 恢复旧字段路径、类型和位宽 |
+| 成功回滚后立即再回滚，使用当前代号 | `E_HISTORY` | 只有一次可用的回滚，重新启动原包可重做实验 |
+
+快照只覆盖受支持的持久状态。普通全局指针、线程和系统资源都需要各自管理。写入排行榜或发放奖励等外部操作不会随快照撤销。若调用中途断线，先核实外部记录，再决定是否重试。
+
+## 实验二　追踪 40 分怎样变成 42 分
+
+这次把一次动作拆成三步，依次是接收分数、加 1、再加 1。先用新工程的默认模板做实验。以下两次构建共用一份源码，分开生成两种主位宽的样本，便于对照。
+
+```text
+mica new Dual --template native-dual
+mica build Dual --preset native64 --modules modules -o dual64.m3d
+mica build Dual --preset native32 --modules modules -o dual32.m3d
+mica run dual64.m3d --call Evaluate 40
+mica run dual32.m3d --call Evaluate 40
+```
+
+看每条 `run` 响应的 `target`、`result` 和 `stats.crossings`。两个包各自都含 x86 与 x64 原生工作进程。实际部署时按主位宽选其中一个，Windows 和 Linux 各自生成对应系统的包。`.m3d` 由 Mica 运行器调度。普通 DLL 或 SO 仍须由同位宽进程加载。
+
+| 预设 | `evaluate(40)` | `increment(40)` | `finish(41)` | 结果 | 跨域次数 |
+|---|---|---|---|---:|---:|
+| `native64` | 64 位 | 32 位 | 64 位 | 42 | 2 |
+| `native32` | 32 位 | 64 位 | 32 位 | 42 | 2 |
+
+下面是同一条调用链的精简写法。可将它存为 `Dual/main.mica` 后重复上面的两条 `build` 和两条 `run`。不要重复 `new`。
+
+```mica
+i32 main() { return evaluate(40); }
+export "Evaluate" i32 evaluate(i32 n) { return increment(n); }
+domain(auto) hidden i32 increment(i32 n) {
+    i32* local = &n;
+    *local += 1;
+    return finish(*local);
+}
+closed hidden i32 finish(i32 n) { return n + 1; }
+```
+
+- `--call Evaluate 40` 按区分大小写的导出名直接调用 `evaluate`。不指定 `--call` 时，本例从 `main` 开始。`hidden` 允许内部调用，尝试从外部调用 `increment` 会得到 `E_EXPORT`。
+- `domain(auto)` 始终取主位宽的另一侧。无标注的 `finish` 跟随主位宽，所以 `increment` 又调回主域。两次跨域都来自函数调用，沿原路返回的结果不会再加两次。
+- `closed` 约束从 `finish` 出发的整条调用链都留在本域。外域可以调用它。试着在原例的 `evaluate` 声明前加 `closed`，构建应报告 `E_CLOSED`，因为它调用了另一域的 `increment`。恢复原声明再继续。
+- `local` 指向当前工作进程中的形参副本 `n`。`*local += 1` 写本地副本，`finish(*local)` 只传 41。局部指针和 `void*` 跟随所在函数，普通全局指针跟随主位宽。同域 `ref` 可共享原变量地址，仍需管理生命周期和并发访问。
+
+### 换一个条件，预测结果
+
+1. 只将 `increment` 的 `domain(auto)` 改成 `domain(32)`，重复两组构建和调用。按调用关系预测，`native64` 跨域两次，`native32` 全部留在 32 位。换成 `domain(64)` 时预测相反。总分仍应为 42。对照 `stats.crossings`，再恢复 `domain(auto)`。
+2. 如果把 `finish` 改为接收指针，并同步修改实参和函数体让它读取该指针，跨域会触发 `E_POINTER_DOMAIN`。传地址数值也无法让另一个进程取得原对象。保持指针在本域使用，跨域传计算结果。
+3. 跨域接口最多传 16 个定宽标量参数，可用定宽整数、布尔值和浮点数，结果还可为 `void`。指针、`ref`、`usize`、`isize`、数组、结构体与回调保留在本域。频繁加分时可先在本域合计，再跨域传总分，减少进程间往返。
+
+## 交给 AI 的练习
+
+> 在独立练习目录复现两组实验。先预测每次调用后的字段、代号、返回值和跨域次数，再与实际响应逐项对照。另做一次不兼容字段改名，保留失败响应并确认旧版本仍可调用。不要改原项目。写明操作系统、工具包版本、实际运行的预设、仅生成的产物及未验证项。
 
 # Mica 语言速查
 

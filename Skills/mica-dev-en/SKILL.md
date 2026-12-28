@@ -11,7 +11,7 @@ These commands target Mica Engine `3.0.0-native-preview.6`. Preserve an existing
 
 - For project ideas and feature combinations, use [eight one-line experiments](references/playbook.md). Pick one observable result, name the data owner and predict the outcome before and after the edit. Include a change the developer can try.
 - For live updates or round trips between widths, use [the scoring labs](references/runtime.md). Distinguish direct in-process callbacks, fixed-width messages between processes and persistent state. Show a call trace or a state table. Label combinations that have yet to run together.
-- For a plugin, distinguish a module within a project, a same-width shared library and a Mica dual-width package. Explain how that choice affects deployment. When the request is open, start with a concrete question such as who takes damage when the player changes targets after firing.
+- For a plugin, distinguish a module within a project, a same-width shared library and a Mica dual-width package. Explain how that choice affects deployment. When the request is open, start with a concrete question. A battle log editor shows two characters’ recorded health values. If the user selects another row during an edit, which row should change on save?
 
 ## Choose a reference before writing code
 

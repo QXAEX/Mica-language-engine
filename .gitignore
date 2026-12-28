@@ -6,6 +6,11 @@ StudioProfile/
 *.mica
 *.mica3.json
 *.mdbg.json
+!/Examples/01-hello/main.mica
+!/Examples/02-library/twice.mica
+!/Examples/03-dual/main.mica
+!/Examples/04-reload/A.mica
+!/Examples/04-reload/B.mica
 *.zip
 *.7z
 *.tar*

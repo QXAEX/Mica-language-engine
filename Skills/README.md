@@ -4,7 +4,7 @@
 
 ## 中文
 
-**想知道 Mica 能做什么？**　先试[八个改一行的实验](mica-dev-zh/references/playbook.md)，再试[局中换规则和双位宽互调](mica-dev-zh/references/runtime.md)。给 AI 一个明确的效果和验收条件，例如“让已发出的攻击一直命中原目标。先预测切换前后的血量，再修改代码并说明对象寿命”。
+**想知道 Mica 能做什么？**　先试[八个改一行的实验](mica-dev-zh/references/playbook.md)，再试[局中换规则和双位宽互调](mica-dev-zh/references/runtime.md)。给 AI 一个明确的效果和验收条件，例如“战斗记录编辑器里，红方和蓝方的血量分别记为 90 和 60。编辑红方时选中了蓝方那一行，保存时仍要把红方的记录减 12。先预测两行的值，再写代码并说明引用何时有效”。
 
 **普通聊天 AI**　直接提交 [Mica.zh-CN.md](Mica.zh-CN.md)，内含 Skill、语法速查、可编译示例、项目与执行域说明。随后附上当前需求、编译目标和相关代码，注明是 Mica Preview 6。支持调用工具的 AI 可使用本机许可范围内的编译器复核。只有文本上下文时，请让它标明未验证的内容。
 
@@ -27,7 +27,7 @@
 
 ## English
 
-**What can Mica do?**　Start with [eight one-line experiments](mica-dev-en/references/playbook.md), then [change a live scoring rule and cross widths](mica-dev-en/references/runtime.md). Give the assistant a concrete result to check. For example, ask it to keep an attack locked after a target switch, predict the health values, change the code and explain object lifetime.
+**What can Mica do?**　Start with [eight one-line experiments](mica-dev-en/references/playbook.md), then [change a live scoring rule and cross widths](mica-dev-en/references/runtime.md). Give the assistant a concrete result to check. Try asking “A battle log editor records 90 health for Red and 60 for Blue. I start editing Red, then select Blue’s row. Saving should still subtract 12 from Red’s record. Predict both values, write the code and explain how long the reference stays valid.”
 
 **Chat assistants**　Attach [Mica.en.md](Mica.en.md). It combines the skill, syntax, working examples and project and domain rules. Include the task, target and relevant code and identify Mica Preview 6. Tool-enabled assistants can check results with a permitted compiler. Ask text-only assistants to label anything unverified.
 

@@ -2,7 +2,22 @@
 
 <img src="branding/mica-engine.png" width="96" height="96" alt="Mica Engine">
 
-**3.0.0-native-preview.6** · Windows x64 · Linux x86-64
+**公开预览版 · Public Preview**　`3.0.0-native-preview.6` · Windows x64 · Linux x86-64
+
+Mica 是一门面向原生程序开发的编程语言。用随附的编译器可以生成应用和库，也可以把 x86 和 x64 代码放进同一个 `.m3d` 包，观察两个进程如何互调、更新代码和恢复状态。此版本供试用与验证，语法、工具接口和文件格式仍可能调整。
+
+Mica is a programming language for native applications and libraries. The included compiler can also package x86 and x64 code in one `.m3d` file. Explore calls between two processes, update code and inspect the state after a rollback. Syntax, tool interfaces and file formats may change during the preview.
+
+[四组可运行示例 · Examples](Examples/README.md) · [实验方法和结果 · Study](Research/StateReload/README.md) · [204 条观测 · CSV](Research/StateReload/observations.csv) · [AI Skills](Skills/README.md)
+
+**获取完整预览版 · Get the preview**　从可写目录运行以下命令，然后打开[示例指南](Examples/README.md)。第一个程序用退出码返回 **42**。仅使用本机平台的工具包。
+
+Run the commands in a writable directory and open the [example guide](Examples/README.md). Your first program should exit with **42**. Use the kit for your host OS.
+
+```sh
+git clone --depth 1 --branch main https://github.com/QXAEX/Mica-language-engine.git
+cd Mica-language-engine
+```
 
 **分支**　`main` 跟随最新预览版，`1.0.3` 是版本维护分支。具体工具包版本以所选平台的 `kit.json` 为准。
 
@@ -18,15 +33,28 @@
 
 [文件校验 · Checksums](SHA256SUMS.txt) · [AI 使用说明 · Skill setup](Skills/README.md)
 
-## 一行代码能改变什么？ · What changes with one line?
+## 切回相同代码，结果为什么不同？ · Same code, different result
 
-红方 90 点血，蓝方 60 点。攻击红方后立刻切到蓝方，命中时该扣谁的血？Mica 允许你在发射时绑定原字段，或在命中时通过指针选择当前目标。
+两个计数器从 `(40, −1)` 开始。先用 A 计分，再热重载 B 计分，此时结果依次为 **42、47**。接下来只改一条请求，再次运行 A 的 `step()`。
 
-Red has 90 health, Blue has 60. Fire at Red, then select Blue. A field reference locks the original target. Reading through the pointer at impact selects the current target.
+Two counters start at `(40, −1)`. Score once with A, reload B and score again for **42, 47**. Change just one request before calling A's `step()` again.
+
+| 请求 · Request | 再次计分前的状态 · State before the next call | 计算 · Calculation |
+|---|---|---|
+| 重新加载 A · Reload A | 保留当前值 · Keep current values `(43, 4)` | (43 + 1) + (4 + 2) = **50** |
+| 回滚 · Roll back | 恢复切换时的快照 · Restore the snapshot `(41, 1)` | (41 + 1) + (1 + 2) = **45** |
+
+在 Windows 10 和 Debian 13 虚拟机上，分别选用 32 位与 64 位主域。四组各重复三次，共 48 个独立会话、108 次调用。结论限于这两个类型兼容的计数器和串行操作。未测量吞吐量、切换耗时或并发一致性。
+
+The study used Windows 10 and Debian 13 VMs, each with 32-bit and 64-bit primary workers. Three runs of four groups per configuration produced 48 independent sessions and 108 calls. The findings apply to sequential operations on these two compatible fields. The study did not measure throughput, switch latency or concurrent consistency.
+
+[运行 A 与 B · Run the example](Examples/README.md) · [复现实验 · Reproduce the study](Research/StateReload/README.md) · [逐步数据 · Observations](Research/StateReload/observations.csv)
+
+## 继续探索 · Explore the language
 
 | 想实现的效果 · Try this | 观察结果 · What to look for | 动手实验 · Hands-on guide |
 |---|---|---|
-| 锁定目标、切换武器、调整倍率 · Target locks, weapons and bonuses | 红方剩 78 或 90 点，倍率改变让得分从 30 变成 45 · Red ends at 78 or 90. A capture changes 30 to 45. | [中文 1–3](Skills/mica-dev-zh/references/playbook.md) · [English 1–3](Skills/mica-dev-en/references/playbook.md) |
+| 绑定字段、替换回调、调整倍率 · Field references, callbacks and multipliers | 红方剩 78 或 90 点，倍率改变让得分从 30 变成 45 · Red ends at 78 or 90. A capture changes 30 to 45. | [中文 1–3](Skills/mica-dev-zh/references/playbook.md) · [English 1–3](Skills/mica-dev-en/references/playbook.md) |
 | 只改榜单的一段、设计存档 · Update a slice and design a save format | 结构体占 8 或 16 字节，换成编号后两种位宽都占 8 字节 · A record grows from 8 to 16 bytes. IDs keep it at 8. | [中文 4–6](Skills/mica-dev-zh/references/playbook.md) · [English 4–6](Skills/mica-dev-en/references/playbook.md) |
 | 资源释放、批量领号 · Cleanup and ticket reservations | 异常时观察清理顺序，领取 3 张票后下个号码为 103 · Trace cleanup and reserve tickets 100–102. | [中文 7–8](Skills/mica-dev-zh/references/playbook.md) · [English 7–8](Skills/mica-dev-en/references/playbook.md) |
 | 局中改规则再回滚 · Update scoring without ending a session | 分数依次为 **42 → 47 → 45**，可查每次更新后的状态 · Inspect both counters after each update. | [中文实验一](Skills/mica-dev-zh/references/runtime.md) · [English lab 1](Skills/mica-dev-en/references/runtime.md) |
@@ -169,8 +197,8 @@ For a self-contained client, use `static32` or `static64`. Pass the resulting ar
 
 ## 发行说明 · Distribution notes
 
-- 分发内容为二进制产物、配置和文档。`bin/` 中是 CLI 和宿主库，`modules/` 包含 47 个原生发行模块，`kit.json` 和 `templates/studio.json` 用于识别工具包和项目模板。保持目录结构完整。  
-  This distribution contains binaries, configuration and documentation. Keep the CLI and host library in `bin/`, all 47 modules in `modules/`, and the kit metadata in `kit.json` and `templates/studio.json`.
+- 此仓库公开编译好的引擎、配置、文档、教学示例与实验数据。编译器和 Studio 的实现源码未公开。`bin/` 中是 CLI 和宿主库，`modules/` 包含 47 个原生发行模块，`kit.json` 和 `templates/studio.json` 用于识别工具包和项目模板。保持目录结构完整。<br>
+  This repository distributes the compiled engine, configuration, documentation, teaching examples and research data. Compiler and Studio implementation sources are private. Keep the CLI and host library in `bin/`, all 47 modules in `modules/`, and the kit metadata in `kit.json` and `templates/studio.json`.
 - 普通 DLL 或 SO 要求加载进程与库同位宽。`.m3d` 通过 Mica 调度独立进程。跨进程传递定宽标量，指针和引用留在各自进程内。  
   A DLL or shared object must match the loading process's width. Mica runs a `.m3d` through separate processes. Pass fixed-width scalars between them and keep pointers and references local.
 - 运行 x86 代码需要 Windows WOW64 或 Linux 内核的 IA32 支持。请为目标程序提供同位宽的动态依赖，并在目标系统上验证交叉编译的产物。  

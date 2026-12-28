@@ -1,0 +1,8 @@
+i32 main() { return evaluate(40); }
+export "Evaluate" i32 evaluate(i32 n) { return increment(n); }
+domain(auto) hidden i32 increment(i32 n) {
+    i32* local = &n;
+    *local += 1;
+    return finish(*local);
+}
+closed hidden i32 finish(i32 n) { return n + 1; }

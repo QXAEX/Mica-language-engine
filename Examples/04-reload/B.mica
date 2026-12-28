@@ -1,0 +1,4 @@
+state i32 home = 40;
+domain(auto) state i32 away = -1;
+export i32 step() { home += 2; return increase(home); }
+domain(auto) hidden i32 increase(i32 n) { away += 3; return n + away; }

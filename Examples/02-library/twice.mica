@@ -1,0 +1,2 @@
+hidden i32 doubleValue(i32 n) { return n * 2; }
+export "Twice" i32 work(i32 n) { return doubleValue(n); }

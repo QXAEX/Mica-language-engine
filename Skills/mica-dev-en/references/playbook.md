@@ -1,11 +1,11 @@
 # Eight Mica experiments you can change in one line
 
-**Native Preview 6 · Windows / Linux · x86 / x64**　A player fires at one character and switches targets before the hit lands. Who takes the damage? Start with this question and explore the parts of a combat scoring system. Each section is a separate program.
+**Native Preview 6 · Windows / Linux · x86 / x64**　A battle log editor has two rows showing the recorded health of two characters, Red and Blue. You start editing Red’s record, then select Blue before saving. Which row should change? Each section models an operation on the editor’s data in a separate program you can run on its own.
 
 | What you want to see | Experiment | Decision |
 |---|---|---|
-| An attack hits the original target after a switch | 1 | Bind a field now or look up the current target later |
-| Change the damage rule when equipping a weapon | 2, 3 | Select a callback at runtime or capture a local multiplier |
+| Save a health correction after selecting another row | 1 | Bind the field when editing starts or read the selected row on save |
+| Switch correction rules and preview a score multiplier | 2, 3 | Select a callback at runtime or capture a local multiplier |
 | Add a bonus to part of a scoreboard without copying the board | 4 | Own the storage or borrow a range |
 | Save a record whose in-memory size changes with the target | 5, 6 | Choose a local layout, fixed-width IDs or a byte format |
 | Release a resource exactly once after an error | 7 | Observe cleanup order with a trace |
@@ -40,9 +40,9 @@ fi
 
 For x86, switch architectures in the Studio toolbar. On the CLI, choose `native.pe32@1` for Windows or `native.elf32@1` for Linux. Keep the OS setting and add `--bind target@1=mica.target-32`. The system must support 32-bit execution.
 
-## 1. Lock a health field, then switch targets
+## 1. Which row changes when you save?
 
-Red has 90 health and Blue has 60. Bind `locked` to Red's health at launch, then point `focus` at Blue.
+The table records 90 health for Red and 60 for Blue. Use `focus` for the selected row. When you start editing Red, bind `locked` to that row’s health field. Then select Blue and save a correction that subtracts 12.
 
 ```mica
 // exit: 78
@@ -61,11 +61,11 @@ i32 main() {
 }
 ```
 
-**Red ends at 78, then 90 after the edit.** Binding selects the field once. `&locked` equals `&red.hp`. The edited hit uses `focus->hp`, taking Blue to 48 while Red stays at 90. If a target can disappear before the hit lands, keep an ID and look it up again. A `ref` does not extend object lifetime.
+**The two rows hold 78 and 60 originally, then 90 and 48 after the code change.** The program returns Red’s recorded value. `&locked` stays equal to `&red.hp`. Using `focus->hp` reads the selected row, Blue, at save time. A `ref` does not extend object lifetime. If a row might be deleted or moved to a new address during editing, keep its ID and look it up again before saving.
 
-## 2. Equip a new weapon without changing the call
+## 2. Switch health correction rules with a callback
 
-Switch between a normal hit and a double hit. A weapon holds the target's health address and a rule for applying damage.
+Take one record with 60 health. The editor can subtract the input value or twice that amount. `w.hp` holds the field address and `w.strike` holds the callback for the selected rule. Enter 12 and compare the two saved values.
 
 ```mica
 // exit: 36
@@ -86,9 +86,9 @@ i32 main() {
 
 **Remaining health changes from 36 to 48.** The same call reads whichever callback is currently stored in `w.strike`. A fixed rule can use a direct call. A replaceable callback requires both function and context to stay alive. Native dual-width workers and `closed` call chains do not support this indirect call. Across domains send a fixed-width rule ID and select a direct function in the receiving domain.
 
-## 3. Does an attack benefit from a late bonus?
+## 3. Should a score preview use the latest multiplier?
 
-Add 10 base points to 5 combo points. The multiplier starts at 2 when the calculation is defined and rises to 3 before the call.
+The record has 10 base points and 5 combo points. Define the scoring function with the multiplier set to 2, then change it to 3 before previewing the score.
 
 ```mica
 // exit: 30
@@ -103,7 +103,7 @@ i32 main() {
 }
 ```
 
-**The score changes from 30 to 45.** `total` infers `i32` from both arguments. The local lambda saves the initial multiplier by value. Explicit `[&factor]` reads the current value at the call. Use the former for a projectile with a fixed bonus, the latter for a live preview. A local lambda cannot be stored in the previous callback field.
+**The score changes from 30 to 45.** `total` infers `i32` from both arguments. The local lambda captures the multiplier by value at definition time, useful for checking the original score. Explicit `[&factor]` reads the current multiplier at the call, useful for a live preview. A local lambda cannot be stored in the previous callback field.
 
 ## 4. Give only the middle three players a bonus
 
@@ -220,7 +220,7 @@ i32 main() {
 
 ## What fits together, and what stays separate?
 
-Select a live target as in experiment 1. Let the callback in 2 update its health and put points on the board from 4. Save IDs and scores using a format designed with 5 and 6. Handle failures with 7. A local single thread can use an ordinary counter. Consider 8 when callers need to share a sequence.
+Select a record as in experiment 1 and use the callback in 2 to correct its health. Preview the score with 3, then confirm it and update the board from 4. Save IDs and scores using a format designed with 5 and 6. Handle failures with 7. A local single thread can use an ordinary counter. Consider 8 when callers need to share a sequence.
 
 Choose the boundary before turning a calculation into a plugin.
 
@@ -235,4 +235,4 @@ See [Projects, execution domains and hot reload](targets.md) for the first two a
 
 ## A challenge for an AI assistant
 
-> Combine 1 and 2 into a single-domain example. Lock onto Red at launch, switch to Blue, then use a double hit on impact. Predict both health values before writing a runnable program that checks them. Explain which addresses must stay valid. Separately, identify the arguments that must become values if scoring runs in another width. Distinguish actual test results from predictions.
+> Combine 1 and 2 to model a battle log editor in one domain. The records show 90 health for Red and 60 for Blue. Start editing Red’s row, select Blue’s row, then use a callback to subtract twice the input value of 12 from the original record. Predict both health values before writing a runnable program that checks them. Explain which addresses must stay valid. Separately, identify the arguments to pass by value if scoring runs in another width. Distinguish actual test results from predictions.
